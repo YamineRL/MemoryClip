@@ -401,6 +401,9 @@ final class ClipStore {
             existing.createdAt = .now
             existing.sourceBundleID = sourceBundleID
             existing.sourceAppName = sourceAppName
+            if existing.htmlData == nil, let html = clip.htmlData {
+                existing.htmlData = html
+            }
             save()
             return
         }
@@ -409,6 +412,7 @@ final class ClipStore {
             kind: clip.kind,
             text: clip.text,
             richTextData: clip.richTextData,
+            htmlData: clip.htmlData,
             imageData: clip.imageData,
             fileURLStrings: clip.fileURLStrings,
             colorHex: clip.colorHex,
@@ -1051,6 +1055,7 @@ final class ClipStore {
 
         item.text = nil
         item.richTextData = nil
+        item.htmlData = nil
         item.ocrText = nil
         item.originalText = nil
         item.refinedTitle = nil
@@ -1327,7 +1332,7 @@ final class ClipStore {
     /// the same rules capture runs (`ContentParser.parseText`), so a link
     /// fixed into a sentence comes out `.text` and a URL typed over a note
     /// comes out `.link`; a rich-text clip flattens to whatever its new text
-    /// parses as, and its `richTextData` is always cleared.
+    /// parses as, and its `richTextData` and `htmlData` are always cleared.
     ///
     /// If another clip already carries the resulting hash the edit merges
     /// rather than leaving a duplicate: this clip is the survivor, it keeps
@@ -1355,6 +1360,7 @@ final class ClipStore {
             uuid: item.uuid,
             text: item.text,
             richTextData: item.richTextData,
+            htmlData: item.htmlData,
             kind: item.kind,
             colorHex: item.colorHex,
             contentHash: item.contentHash
@@ -1375,6 +1381,7 @@ final class ClipStore {
             item.contentHash = ContentParser.hashText("text:" + newText)
         }
         item.richTextData = nil
+        item.htmlData = nil
 
         // Everything derived from the previous text is stale now.
         item.refinedTitle = nil
@@ -1456,6 +1463,7 @@ final class ClipStore {
         guard let item = item(withUUID: snapshot.uuid) else { return }
         item.text = snapshot.text
         item.richTextData = snapshot.richTextData
+        item.htmlData = snapshot.htmlData
         item.kind = snapshot.kind
         item.colorHex = snapshot.colorHex
         item.contentHash = snapshot.contentHash

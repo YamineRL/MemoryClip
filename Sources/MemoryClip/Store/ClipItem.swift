@@ -24,6 +24,12 @@ final class ClipItem {
     var kindRaw: String
     var text: String?
     var richTextData: Data?
+    /// The `public.html` flavour copied beside the text, when the source
+    /// offered one. Read only when a note is written, where it becomes the
+    /// Markdown body, so it is held outside the row like `imageData`.
+    ///
+    /// Optional, so an existing store migrates in place.
+    @Attribute(.externalStorage) var htmlData: Data?
     /// The full image payload, held OUTSIDE the row.
     ///
     /// Inline, SwiftData materialized every blob during a fetch — measured
@@ -177,7 +183,7 @@ final class ClipItem {
     var originalText: String?
 
     /// True when the row holds a sealed secret rather than a payload:
-    /// `text`, `richTextData`, `ocrText` and every field derived from them
+    /// `text`, `richTextData`, `htmlData`, `ocrText` and every field derived from them
     /// stay nil and `secretCipher` carries the only copy of the value.
     ///
     /// All five secret attributes are optional or defaulted, so a
@@ -236,6 +242,7 @@ final class ClipItem {
         kind: ClipKind,
         text: String? = nil,
         richTextData: Data? = nil,
+        htmlData: Data? = nil,
         imageData: Data? = nil,
         thumbnailData: Data? = nil,
         fileURLStrings: [String] = [],
@@ -276,6 +283,7 @@ final class ClipItem {
         self.kindRaw = kind.rawValue
         self.text = text
         self.richTextData = richTextData
+        self.htmlData = htmlData
         self.imageData = imageData
         self.thumbnailData = thumbnailData
         self.fileURLStrings = fileURLStrings

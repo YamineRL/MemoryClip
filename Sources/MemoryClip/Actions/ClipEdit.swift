@@ -58,6 +58,7 @@ enum ClipEdit {
         let uuid: UUID
         let text: String?
         let richTextData: Data?
+        let htmlData: Data?
         let kind: ClipKind
         let colorHex: String?
         let contentHash: String

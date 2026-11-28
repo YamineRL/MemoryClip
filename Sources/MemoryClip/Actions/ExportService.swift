@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The SwiftData model is mapped to this record before export, so this layer
 /// stays free of any SwiftData dependency. Binary payloads are carried as
-/// Base64 strings; `richTextBase64` and `imageBase64` are JSON-only — the CSV
+/// Base64 strings; `richTextBase64`, `htmlBase64` and `imageBase64` are JSON-only — the CSV
 /// format intentionally excludes them (see `ExportService.csv(from:)`).
 struct ClipExport: Codable, Sendable {
     /// The export format this record's shape belongs to. Version 2 added
@@ -47,6 +47,7 @@ struct ClipExport: Codable, Sendable {
     // NOTE: richTextData/imageData are intentionally omitted from CSV;
     // they travel as Base64 in JSON ONLY (kept out of the CSV columns below).
     var richTextBase64: String? // JSON-only field; excluded from CSV columns
+    var htmlBase64: String? = nil // JSON-only field; excluded from CSV columns
     var imageBase64: String?    // JSON-only field; excluded from CSV columns
 
     /// Decode a record from any format version: fields added in version 2
@@ -69,6 +70,7 @@ struct ClipExport: Codable, Sendable {
         originalText = try container.decodeIfPresent(String.self, forKey: .originalText)
         screenshotSignature = try container.decodeIfPresent(String.self, forKey: .screenshotSignature)
         richTextBase64 = try container.decodeIfPresent(String.self, forKey: .richTextBase64)
+        htmlBase64 = try container.decodeIfPresent(String.self, forKey: .htmlBase64)
         imageBase64 = try container.decodeIfPresent(String.self, forKey: .imageBase64)
     }
 
@@ -89,6 +91,7 @@ struct ClipExport: Codable, Sendable {
         originalText: String? = nil,
         screenshotSignature: String? = nil,
         richTextBase64: String? = nil,
+        htmlBase64: String? = nil,
         imageBase64: String? = nil
     ) {
         self.kind = kind
@@ -107,6 +110,7 @@ struct ClipExport: Codable, Sendable {
         self.originalText = originalText
         self.screenshotSignature = screenshotSignature
         self.richTextBase64 = richTextBase64
+        self.htmlBase64 = htmlBase64
         self.imageBase64 = imageBase64
     }
 }
@@ -191,6 +195,7 @@ enum ExportService {
             originalText: item.originalText,
             screenshotSignature: item.screenshotSignature,
             richTextBase64: Self.base64(item.richTextData),
+            htmlBase64: Self.base64(item.htmlData),
             imageBase64: Self.base64(item.imageData)
         )
     }
@@ -416,6 +421,7 @@ enum ExportService {
             kind: kind,
             text: clip.text,
             richTextData: richTextData,
+            htmlData: try payload(clip.htmlBase64),
             imageData: imageData,
             fileURLStrings: clip.fileURLs,
             colorHex: clip.colorHex,

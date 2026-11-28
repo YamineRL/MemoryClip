@@ -91,6 +91,7 @@ enum ContentParser {
                 kind: .richText,
                 text: text,
                 richTextData: rtf,
+                htmlData: htmlData(from: pasteboard),
                 imageData: nil,
                 fileURLStrings: [],
                 colorHex: nil,
@@ -100,7 +101,24 @@ enum ContentParser {
 
         // 6. Plain string (with hex-color and web-URL refinement).
         guard let string = pasteboard.string(forType: .string) else { return nil }
-        return parseText(string)
+        guard var clip = parseText(string) else { return nil }
+        if clip.kind == .text {
+            clip.htmlData = htmlData(from: pasteboard)
+        }
+        return clip
+    }
+
+    /// Largest `public.html` payload kept beside a text clip. A copied web
+    /// page can carry megabytes of markup for a few lines of text.
+    nonisolated static let maxHTMLBytes = 1_000_000
+
+    /// The pasteboard's `public.html` flavour, or nil when it is absent,
+    /// empty or larger than `maxHTMLBytes`.
+    static func htmlData(from pasteboard: NSPasteboard) -> Data? {
+        guard let data = pasteboard.data(forType: .html),
+              !data.isEmpty, data.count <= maxHTMLBytes
+        else { return nil }
+        return data
     }
 
     /// Parse a bare string the same way a copied one is: a hex colour when it
