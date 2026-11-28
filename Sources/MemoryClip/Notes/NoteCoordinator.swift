@@ -536,8 +536,18 @@ final class NoteCoordinator {
         let refined = item.refinedText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let own = item.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
-        let body = [refined, ocr, own].first { !$0.isEmpty } ?? ""
-        guard !body.isEmpty else { return nil }
+        let plainBody = [refined, ocr, own].first { !$0.isEmpty } ?? ""
+        guard !plainBody.isEmpty else { return nil }
+        var body = plainBody
+        // A clip copied with an HTML flavour keeps its headings, tables, lists
+        // and code in the note, the same Markdown Obsidian makes on paste.
+        // Apple Notes renders the body as paragraphs, where Markdown syntax
+        // would show as literal characters, so it keeps the plain text.
+        if refined.isEmpty, ocr.isEmpty, NoteDestination.current != .notesApp,
+           let html = item.htmlData,
+           let markdown = HTMLMarkdown.markdown(fromHTML: html) {
+            body = markdown
+        }
 
         let wasRefined = !refined.isEmpty && refined == body
         let rawText: String? = (wasRefined && !ocr.isEmpty && ocr != body) ? ocr : nil
@@ -549,7 +559,7 @@ final class NoteCoordinator {
         // model titled the clip this is unused anyway.
         let titleSource = item.translatedText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
             ? item.translatedText!
-            : body
+            : plainBody
         let fallbackTitle = RefinementGuard.clampedTitle(
             PassthroughRefiner.heuristicTitle(
                 for: RefinementInput(
