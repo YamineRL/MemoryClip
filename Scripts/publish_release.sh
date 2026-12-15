@@ -153,7 +153,7 @@ fi
 # Both assets must actually be attached: a release whose binaries silently
 # failed to upload looks published but installs nothing.
 for asset in "$(basename "$DMG")" "$(basename "$ZIP")"; do
-    gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$asset" \
+    grep -qx "$asset" < <(gh release view "$TAG" --json assets --jq '.assets[].name') \
         || die "$asset is missing from release $TAG"
 done
 
