@@ -200,6 +200,9 @@ struct ClipCardView: View {
                 if extractedText != nil {
                     Button(loc("Copy Extracted Text")) { onCopyExtractedText() }
                 }
+                if qrURL != nil {
+                    Button(loc("Open QR Link")) { openQRLink() }
+                }
                 if !menuTransformGroups.isEmpty {
                     Menu(loc("Transform")) {
                         ForEach(menuTransformGroups, id: \.group) { entry in
@@ -301,6 +304,9 @@ struct ClipCardView: View {
             }
             if extractedText != nil {
                 Button(loc("Copy Extracted Text")) { onCopyExtractedText() }
+            }
+            if let url = qrURL {
+                Button(loc("Open %@", QRLink.displayText(for: url))) { openQRLink() }
             }
             Button(loc("Copy Only")) { onCopyOnly() }
             if canEdit {
@@ -495,6 +501,7 @@ struct ClipCardView: View {
             switch item.kind {
             case .image:
                 imageContent
+                    .overlay(alignment: .bottom) { qrLinkButton }
             case .color:
                 colorContent
             case .file:
@@ -503,6 +510,7 @@ struct ClipCardView: View {
                 // image), and a row showing only a path would waste it.
                 if item.isScreenshot {
                     imageContent
+                        .overlay(alignment: .bottom) { qrLinkButton }
                 } else {
                     fileContent
                 }
@@ -555,6 +563,49 @@ struct ClipCardView: View {
         } else {
             placeholder("photo")
         }
+    }
+
+    /// The link a QR code in the image carries, when the scan found one.
+    private var qrURL: URL? {
+        guard !item.isSecret, let link = item.qrLink else { return nil }
+        return URL(string: link)
+    }
+
+    /// Opens the QR code's link. Labelled with where it goes, so the
+    /// destination is read before the click rather than after it.
+    @ViewBuilder
+    private var qrLinkButton: some View {
+        if let url = qrURL {
+            Button { openQRLink() } label: {
+                HStack(spacing: Design.Space.tight) {
+                    Text(QRLink.displayText(for: url))
+                        .font(.system(size: 11, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .truncationMode(.middle)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color(nsColor: .labelColor))
+                .padding(.horizontal, Design.Space.snug)
+                .padding(.vertical, Design.Space.tight)
+                .background(.regularMaterial, in: Capsule(style: .continuous))
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(Design.Palette.hairline, lineWidth: Design.Stroke.hairline)
+                )
+                .contentShape(Capsule(style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .help(loc("Open %@", url.absoluteString))
+            .padding(Design.Space.tight)
+        }
+    }
+
+    private func openQRLink() {
+        guard let url = qrURL else { return }
+        NSWorkspace.shared.open(url)
     }
 
     @ViewBuilder
