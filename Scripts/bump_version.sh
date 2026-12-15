@@ -34,7 +34,7 @@ VERSION="${1:-}"
 # Three dot-separated numbers, nothing else: the tag, the DMG name, the zip
 # name and the cask's URL are all built from this, and every one of them is
 # public the moment the release is created.
-echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$VERSION" \
     || die "'$VERSION' is not a X.Y.Z version"
 [ -f "$PLIST" ] || die "$PLIST not found"
 
@@ -43,7 +43,7 @@ OLD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$
 OLD_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" \
     || die "could not read CFBundleVersion from $PLIST"
 
-echo "$OLD_BUILD" | grep -Eq '^[0-9]+$' \
+grep -Eq '^[0-9]+$' <<<"$OLD_BUILD" \
     || die "CFBundleVersion is '$OLD_BUILD', which cannot be incremented"
 NEW_BUILD=$((OLD_BUILD + 1))
 
