@@ -66,6 +66,9 @@ final class NotePipelineTests: XCTestCase {
         // ships in, which is notes filed by date.
         UserDefaults.standard.set(true, forKey: NoteSettingsKeys.vaultDateFolders)
         UserDefaults.standard.set(false, forKey: OCRCoordinator.enabledKey)
+        // Pinned: a target left in the test runner's defaults would translate
+        // the note and change what lands on disk.
+        UserDefaults.standard.set("en", forKey: NoteSettingsKeys.clipTranslationTarget)
         FolderBookmark.store(vault, key: NoteSettingsKeys.vaultBookmark)
     }
 
@@ -73,6 +76,7 @@ final class NotePipelineTests: XCTestCase {
         FolderBookmark.clear(key: NoteSettingsKeys.vaultBookmark)
         UserDefaults.standard.set(false, forKey: NoteSettingsKeys.autoNoteEnabled)
         UserDefaults.standard.set(false, forKey: OCRCoordinator.enabledKey)
+        UserDefaults.standard.removeObject(forKey: NoteSettingsKeys.clipTranslationTarget)
         try? FileManager.default.removeItem(at: root)
     }
 
