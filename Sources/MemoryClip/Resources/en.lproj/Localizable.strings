@@ -5,6 +5,8 @@
 "Copy Only" = "Copy Only";
 "Show QR Code" = "Show QR Code";
 "Copy Extracted Text" = "Copy Extracted Text";
+"Open QR Link" = "Open QR Link";
+"Open %@" = "Open %@";
 "Transform" = "Transform";
 "Reveal in Finder" = "Reveal in Finder";
 "Save as Note" = "Save as Note";
