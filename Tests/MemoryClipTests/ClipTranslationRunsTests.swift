@@ -35,6 +35,9 @@ private actor Ledger {
 private struct GatedTranslator: NoteTranslator {
     let gate: Gate
     let ledger: Ledger
+    /// Texts held behind a gate of their own, so one run can stay open after
+    /// the others have been let through.
+    var heldBack: [String: Gate] = [:]
 
     func supportedLanguages() async -> [Locale.Language] { [Locale.Language(identifier: "zh")] }
     func readiness(for language: Locale.Language) async -> TranslationReadiness { .ready }
@@ -57,7 +60,7 @@ private struct GatedTranslator: NoteTranslator {
         // One chunk in before the gate, so a test can look at the pane while
         // the rest is still coming.
         await onProgress("Half of: \(text)")
-        await gate.wait()
+        await (heldBack[text] ?? gate).wait()
         // The real engine surfaces cancellation as a thrown error and returns
         // nil; this stands in for that.
         if Task.isCancelled {
@@ -180,6 +183,31 @@ final class ClipTranslationRunsTests: XCTestCase {
         XCTAssertEqual(current?.text, "English of: \(cleaned)")
         try await waitForCache()
         XCTAssertEqual(item.cachedClipTranslation?.text, "English of: \(cleaned)")
+    }
+
+    /// A superseded run that winds down after its replacement started must
+    /// leave the replacement registered, so a pane asking the same question
+    /// again joins it rather than putting the engine to work a second time.
+    func testASupersededRunEndingLeavesItsReplacementInPlace() async throws {
+        let cleaned = "会议将于星期二下午三点在会议室举行。请准时参加，并带上季度预算报告。"
+        let late = Gate()
+        runs = ClipTranslationRuns(service: ClipTranslationService(
+            translator: GatedTranslator(gate: gate, ledger: ledger, heldBack: [cleaned: late])
+        ))
+        let first = Task { await runs.translation(for: request(), of: item, in: store.context) }
+        try await waitForEngine()
+        let second = Task { await runs.translation(for: request(cleaned), of: item, in: store.context) }
+        try await waitForEngine(count: 2)
+
+        await gate.open()
+        _ = await first.value
+        let third = Task { await runs.translation(for: request(cleaned), of: item, in: store.context) }
+        await late.open()
+        let results = [await second.value, await third.value]
+
+        let asked = await ledger.texts.count
+        XCTAssertEqual(asked, 2, "the third caller must join the run for the cleaned text")
+        XCTAssertEqual(results.compactMap { $0?.text }, Array(repeating: "English of: \(cleaned)", count: 2))
     }
 }
 

@@ -38,6 +38,9 @@ final class ClipTranslationRuns {
     static let shared = ClipTranslationRuns()
 
     private struct Run {
+        /// Tells this run from a later one for the same clip, which may ask
+        /// the same question again after a superseding request came between.
+        let id: UUID
         let request: ClipTranslationRequest
         let task: Task<ClipTranslationResult?, Never>
         /// Everyone waiting to be shown the run's partial translations. A pane
@@ -77,17 +80,21 @@ final class ClipTranslationRuns {
             existing.task.cancel()
         }
 
+        let id = UUID()
         let task = Task { @MainActor [service] in
             let result = await service.translation(for: request) { partial in
                 self.publish(partial, for: uuid, of: request)
             }
+            // A superseded run that winds down late is not the clip's run any
+            // more: its text is stale, and the entry belongs to its replacement.
+            guard runs[uuid]?.id == id else { return result }
             // Cached here rather than by the caller, because by the time this
             // lands the caller is often gone — which is the whole point.
             if let result { Self.cache(result, on: item, in: context) }
             runs[uuid] = nil
             return result
         }
-        runs[uuid] = Run(request: request, task: task, observers: [onProgress])
+        runs[uuid] = Run(id: id, request: request, task: task, observers: [onProgress])
 
         return await task.value
     }
