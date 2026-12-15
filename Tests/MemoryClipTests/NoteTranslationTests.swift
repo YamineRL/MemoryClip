@@ -171,6 +171,22 @@ private let chinese = "今天的会议改到下星期二下午三点开始，请
 // MARK: - Detection
 
 final class LanguageDetectorTests: XCTestCase {
+    /// Pinned: the target is a setting, and a value left in the test
+    /// runner's defaults would otherwise decide these answers.
+    private let targetKey = NoteSettingsKeys.clipTranslationTarget
+    private var storedTarget: Any?
+
+    override func setUp() {
+        super.setUp()
+        storedTarget = UserDefaults.standard.storedObject(forKey: targetKey)
+        UserDefaults.standard.set("en", forKey: targetKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(storedTarget, forKey: targetKey)
+        super.tearDown()
+    }
+
     func testIdentifiesArabic() {
         let language = LanguageDetector.dominantLanguage(of: arabic)
         XCTAssertEqual(language?.languageCode?.identifier, "ar")
@@ -762,6 +778,22 @@ final class TranslationChunkTests: XCTestCase {
 
 /// Which translation session a request lands on, and when an unused one goes.
 final class TranslationSessionRegistryTests: XCTestCase {
+    /// Pinned: the target is a setting, and a value left in the test
+    /// runner's defaults would otherwise decide these answers.
+    private let targetKey = NoteSettingsKeys.clipTranslationTarget
+    private var storedTarget: Any?
+
+    override func setUp() {
+        super.setUp()
+        storedTarget = UserDefaults.standard.storedObject(forKey: targetKey)
+        UserDefaults.standard.set("en", forKey: targetKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(storedTarget, forKey: targetKey)
+        super.tearDown()
+    }
+
     private let french = Locale.Language(identifier: "fr")
     private let english = Locale.Language(identifier: "en")
     private let german = Locale.Language(identifier: "de")
