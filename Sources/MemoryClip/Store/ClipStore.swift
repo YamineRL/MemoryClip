@@ -601,6 +601,8 @@ final class ClipStore {
                 existing.screenshotSignature = signature
                 existing.ocrText = nil
                 existing.ocrAttempted = false
+                existing.qrLink = nil
+                existing.qrScanned = false
                 existing.thumbnailData = nil
                 existing.thumbnailAttempted = false
                 existing.refinedTitle = nil
@@ -739,6 +741,34 @@ final class ClipStore {
 
         item.ocrText = accepted
         item.ocrAttempted = true
+        save()
+    }
+
+    /// Image and screenshot clips not yet scanned for a QR code, newest
+    /// first. Same two shapes as `pendingOCR`, for the same reason.
+    func pendingQRScan(limit: Int = 20) -> [ClipItem] {
+        let imageKind = ClipKind.image.rawValue
+        var descriptor = FetchDescriptor<ClipItem>(
+            predicate: #Predicate {
+                ($0.kindRaw == imageKind || $0.isScreenshot) && !$0.qrScanned
+            },
+            sortBy: [SortDescriptor(\ClipItem.createdAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = limit
+        return fetch(descriptor)
+    }
+
+    /// Store a QR scan result (a link, or none) and mark the clip scanned.
+    ///
+    /// Guarded like `applyOCR`: a row whose revision moved on, or that was
+    /// sealed, keeps nothing from a scan of content that is gone.
+    func applyQRScan(_ link: URL?, toClipWith uuid: UUID, revision: Int) {
+        guard let item = item(withUUID: uuid),
+              !item.isSecret,
+              item.contentRevision == revision
+        else { return }
+        item.qrLink = link?.absoluteString
+        item.qrScanned = true
         save()
     }
 
@@ -1057,6 +1087,7 @@ final class ClipStore {
         item.richTextData = nil
         item.htmlData = nil
         item.ocrText = nil
+        item.qrLink = nil
         item.originalText = nil
         item.refinedTitle = nil
         item.refinedSummary = nil

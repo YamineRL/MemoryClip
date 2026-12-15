@@ -227,6 +227,18 @@ final class ClipItem {
     /// Optional, so a pre-existing store migrates in place.
     var screenshotSignature: String?
 
+    /// The openable link a QR code in the image encodes, as `QRLink` accepts
+    /// it. nil when the image holds no QR code or none that opens anywhere.
+    ///
+    /// Optional, so a pre-existing store migrates in place.
+    var qrLink: String?
+    /// True once the image has been scanned for a QR code, found or not:
+    /// the same "never retry forever" contract as `ocrAttempted`.
+    ///
+    /// Defaulted, so a pre-existing store migrates in place and its images
+    /// are picked up by the scan backlog.
+    var qrScanned: Bool = false
+
     var kind: ClipKind {
         get { ClipKind(rawValue: kindRaw) ?? .text }
         set { kindRaw = newValue.rawValue }
