@@ -1,6 +1,6 @@
 cask "memoryclip" do
-  version "0.8.2"
-  sha256 "d0c04ec58e6b0fbc5d5bb013bfa46e7a1c58cbc47a05074633742a4d53f5ba95"
+  version "0.8.3"
+  sha256 "825c7348a35f32ddc48d95e6fefafd8434cdd4e457b8eff81f03dc3d64a74c3e"
 
   url "https://github.com/YamineRL/MemoryClip/releases/download/v#{version}/MemoryClip-#{version}.zip"
   name "MemoryClip"
