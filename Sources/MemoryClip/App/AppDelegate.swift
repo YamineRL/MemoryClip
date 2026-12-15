@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var panelController: PanelController!
     private(set) var statusController: StatusController!
     private(set) var ocrCoordinator: OCRCoordinator!
+    private(set) var qrScanCoordinator: QRScanCoordinator!
     private(set) var screenshotWatcher: ScreenshotWatcher!
     private(set) var noteCoordinator: NoteCoordinator!
     private(set) var calendarCoordinator: CalendarCoordinator!
@@ -164,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         watcher = PasteboardWatcher(store: store)
         pasteService = PasteService(store: store, watcher: watcher)
         ocrCoordinator = OCRCoordinator(store: store)
+        qrScanCoordinator = QRScanCoordinator(store: store)
         screenshotWatcher = ScreenshotWatcher(store: store)
         noteCoordinator = NoteCoordinator(store: store)
         calendarCoordinator = CalendarCoordinator(store: store)
@@ -196,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // which makes capture the moment to look for an appointment in it.
             if kind == .image {
                 self.ocrCoordinator.processPending()
+                self.qrScanCoordinator.processPending()
             } else {
                 self.offerNewestClipToCalendar()
             }
@@ -206,6 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // queue, which is what feeds refinement and notes downstream.
         screenshotWatcher.onCapture = { [weak self] _ in
             self?.ocrCoordinator.processPending()
+            self?.qrScanCoordinator.processPending()
         }
 
         // …and recognised text hands on to refinement, which is what writes
@@ -252,6 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         screenshotWatcher.start()
         // Catch up on images captured while OCR was off or the app was down.
         ocrCoordinator.processPending()
+        qrScanCoordinator.processPending()
         // …and on text that was recognised but never refined, for the same
         // reason: the setting may have been off, or the app may have quit
         // mid-backlog.
@@ -315,6 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         watcher?.stop()
         screenshotWatcher?.stop()
         ocrCoordinator?.stop()
+        qrScanCoordinator?.stop()
         noteCoordinator?.stop()
         if let screenshotFolderObserver {
             NotificationCenter.default.removeObserver(screenshotFolderObserver)
